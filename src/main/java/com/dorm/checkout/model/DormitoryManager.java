@@ -3,8 +3,6 @@
 import java.util.ArrayList;
 import java.util.List;
 
-// TODO:
-// import com.fasterxml.jackson.annotation.JsonIgnore;
 
 public class DormitoryManager {
 
@@ -14,7 +12,6 @@ public class DormitoryManager {
 
     // --- 關聯物件 (對應 Class Diagram 多重性) ---
     private Dorm dorm;          // 1..1 manages
-    private List<CheckOutApplication> reviewedApplications = new ArrayList<>(); // 0..* reviews
 
     // --- 建構子 ---
     public DormitoryManager(){
@@ -42,9 +39,4 @@ public class DormitoryManager {
 
     public Dorm getDorm() { return dorm; }
     public void setDorm(Dorm dorm) { this.dorm = dorm; }
-
-    // TODO:
-    // @JsonIgnore
-    public List<CheckOutApplication> getReviewedApplications() { return reviewedApplications; }
-    public void setReviewedApplications(List<CheckOutApplication> reviewedApplications) { this.reviewedApplications = reviewedApplications; }
 }
