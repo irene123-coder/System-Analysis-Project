@@ -1,9 +1,5 @@
 ﻿package com.dorm.checkout.model;
 
-import java.util.ArrayList;
-import java.util.List;
-
-
 public class DormitoryManager {
 
     // --- 類別屬性 (對應 Class Diagram) ---
