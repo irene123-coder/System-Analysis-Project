@@ -12,7 +12,6 @@ import com.dorm.checkout.model.enums.BedStatus;
 public class Bed {
 
     // --- 類別屬性 ---
-    private String bedID;
     private String bedNumber;
     private BedStatus bedStatus;
 
@@ -24,35 +23,24 @@ public class Bed {
         this.bedStatus = BedStatus.AVAILABLE;
     }
 
-    public Bed(String bedID, String bedNumber) {
+    public Bed(String bedNumber) {
         this();
-        this.bedID = bedID;
         this.bedNumber = bedNumber;
     }
 
     // --- 核心方法 ---
 
     /**
-     * 分配學生入住（入住流程、假資料建立時使用）
-     * 狀態轉換：AVAILABLE -> OCCUPIED
-     */
-    public void assignStudent(Student student) {
-        if (student == null) {
-            throw new IllegalArgumentException("入住的學生不可為 null");
-        }
-        validateStatus(BedStatus.AVAILABLE, "分配學生入住");
-        this.occupant = student;
-        this.bedStatus = BedStatus.OCCUPIED;
-    }
-
-    /**
      * 退宿後釋放床位（無損壞）
      * 狀態轉換：OCCUPIED -> AVAILABLE
      */
     public void releaseBed() {
-        validateStatus(BedStatus.OCCUPIED, "釋放床位");
         this.occupant = null;
-        this.bedStatus = BedStatus.AVAILABLE;
+        // 床位沒損壞，才可釋放可用
+        if(this.bedStatus != BedStatus.DAMAGED)
+        {
+            this.bedStatus = BedStatus.AVAILABLE;
+        } 
     }
 
     /**
@@ -60,35 +48,11 @@ public class Bed {
      * 狀態轉換：OCCUPIED -> DAMAGED
      */
     public void markDamaged() {
-        validateStatus(BedStatus.OCCUPIED, "標記床位損壞");
         this.occupant = null;
         this.bedStatus = BedStatus.DAMAGED;
     }
 
-    /**
-     * 判斷此床位是否由指定學號的學生入住（Room.getBedInfo 使用）
-     */
-    public boolean isOccupiedBy(String studentID) {
-        return studentID != null
-                && occupant != null
-                && studentID.equals(occupant.getStudentID());
-    }
-
-    // 狀態檢核輔助方法
-    private void validateStatus(BedStatus expectedStatus, String actionName) {
-        if (this.bedStatus != expectedStatus) {
-            throw new IllegalStateException(
-                String.format("床位 %s 目前狀態為 %s，無法「%s」（預期狀態：%s）",
-                    this.bedNumber, this.bedStatus, actionName, expectedStatus)
-            );
-        }
-    }
-
     // --- Getters and Setters ---
-
-    public String getBedID() { return bedID; }
-    public void setBedID(String bedID) { this.bedID = bedID; }
-
     public String getBedNumber() { return bedNumber; }
     public void setBedNumber(String bedNumber) { this.bedNumber = bedNumber; }
 
