@@ -16,6 +16,7 @@ public class Bed {
     private BedStatus bedStatus;
 
     // --- 關聯物件 ---
+    @JsonIgnore
     private Student student;                    // 0..1 occupies
 
     // --- 建構子 ---
