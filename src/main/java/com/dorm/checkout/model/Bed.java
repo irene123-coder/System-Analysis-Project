@@ -1,6 +1,7 @@
 package com.dorm.checkout.model;
 
 import com.dorm.checkout.model.enums.BedStatus;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  * Bed（床位）— a part of a Room (Room has-parts Bed).

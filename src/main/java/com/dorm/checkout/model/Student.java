@@ -1,6 +1,7 @@
 package com.dorm.checkout.model;
 import java.util.ArrayList;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 public class Student {
 
@@ -14,6 +15,7 @@ public class Student {
     private Bed bed;
 
     // 對應 Student (1..1) has CheckOutApplication (0..*)：一位學生可有多筆退宿申請紀錄
+    @JsonIgnore
     private List<CheckOutApplication> checkOutApplications;
 
     // 建構子
