@@ -44,5 +44,5 @@ public class Student {
     public void setBed(Bed bed) { this.bed = bed; }
 
     public List<CheckOutApplication> getCheckOutApplications() {return checkOutApplications;}
-    public void setCheckOutApplications(List<checkOutApplication> checkOutApplications) {this.checkOutApplications = checkOutApplications;}
+    public void setCheckOutApplications(List<CheckOutApplication> checkOutApplications) {this.checkOutApplications = checkOutApplications;}
 }

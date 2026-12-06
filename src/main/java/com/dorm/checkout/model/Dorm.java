@@ -1,4 +1,4 @@
-﻿package com.dorm.checkout.model;
+package com.dorm.checkout.model;
 
 import java.util.ArrayList;
 import java.util.List;

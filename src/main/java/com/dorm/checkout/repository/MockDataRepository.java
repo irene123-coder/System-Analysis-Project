@@ -1,4 +1,4 @@
-﻿package com.dorm.checkout.repository;
+package com.dorm.checkout.repository;
 
 import com.dorm.checkout.model.*;
 import com.dorm.checkout.model.enums.ApplStatus;

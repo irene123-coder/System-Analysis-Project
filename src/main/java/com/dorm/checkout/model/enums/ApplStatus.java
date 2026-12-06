@@ -1,4 +1,4 @@
-﻿package com.dorm.checkout.model.enums;
+package com.dorm.checkout.model.enums;
 
 public enum ApplStatus {
     PENDING("待審核"),

@@ -1,4 +1,4 @@
-﻿package com.dorm.checkout.controller;
+package com.dorm.checkout.controller;
 
 import com.dorm.checkout.model.CheckOutApplication;
 import com.dorm.checkout.model.enums.ReturnReason;
