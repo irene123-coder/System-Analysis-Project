@@ -30,9 +30,10 @@
 		<java.version>17</java.version>
 	</properties>
 	<dependencies>
+		<!-- 網頁與 REST API 核心套件（包含內建 Tomcat 伺服器與 Jackson JSON 轉換） -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter</artifactId>
+			<artifactId>spring-boot-starter-web</artifactId>
 		</dependency>
 
 		<dependency>
