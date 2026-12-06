@@ -90,6 +90,7 @@ public class CheckOutApplication {
             this.damageEvidPhotoUrls = new ArrayList<>(evidPhotoUrls);
         }
         this.applicationStatus = ApplStatus.READY_TO_RETURN_KEY;
+        this.reqOnsiteCheckNote = null;
     }
 
     /**

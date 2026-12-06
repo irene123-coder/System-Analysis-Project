@@ -5,6 +5,8 @@ import com.dorm.checkout.model.enums.ReturnReason;
 import com.dorm.checkout.service.ManagerReviewService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile; 
+import java.nio.file.*;
 
 import java.util.List;
 import java.util.Map;
@@ -87,6 +89,29 @@ public class ManagerCheckOutController {
             return ResponseEntity.ok(reviewService.returnKey(id, isKeyLost));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/upload")
+    public ResponseEntity<?> uploadPhoto(@RequestParam("file") MultipartFile file) {
+        try {
+            if (file.isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "請選擇檔案"));
+            }
+            // 在專案根目錄建立 uploads 資料夾
+            Path uploadDir = Paths.get("uploads");
+            if (!Files.exists(uploadDir)) {
+                Files.createDirectories(uploadDir);
+            }
+            // 產生不重複的檔名，例如 1733456789_photo.jpg
+            String filename = System.currentTimeMillis() + "_" + file.getOriginalFilename();
+            Path filePath = uploadDir.resolve(filename);
+            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+
+            // 回傳可以直接塞進 damageEvidPhotoUrls 的網址路徑
+            return ResponseEntity.ok(Map.of("url", "/" + filename));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "上傳失敗：" + e.getMessage()));
         }
     }
 }
