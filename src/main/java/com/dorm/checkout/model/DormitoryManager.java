@@ -1,4 +1,4 @@
-﻿package com.dorm.checkout.model;
+package com.dorm.checkout.model;
 
 public class DormitoryManager {
 

@@ -1,6 +1,7 @@
 package com.dorm.checkout.model;
 
 import com.dorm.checkout.model.enums.BedStatus;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  * Bed（床位）— a part of a Room (Room has-parts Bed).
@@ -16,7 +17,8 @@ public class Bed {
     private BedStatus bedStatus;
 
     // --- 關聯物件 ---
-    private Student occupant;                    // 0..1 occupies
+    @JsonIgnore
+    private Student student;                    // 0..1 occupies
 
     // --- 建構子 ---
     public Bed() {
@@ -35,7 +37,7 @@ public class Bed {
      * 狀態轉換：OCCUPIED -> AVAILABLE
      */
     public void releaseBed() {
-        this.occupant = null;
+        this.student = null;
         // 床位沒損壞，才可釋放可用
         if(this.bedStatus != BedStatus.DAMAGED)
         {
@@ -48,7 +50,7 @@ public class Bed {
      * 狀態轉換：OCCUPIED -> DAMAGED
      */
     public void markDamaged() {
-        this.occupant = null;
+        this.student = null;
         this.bedStatus = BedStatus.DAMAGED;
     }
 
@@ -59,6 +61,6 @@ public class Bed {
     public BedStatus getBedStatus() { return bedStatus; }
     public void setBedStatus(BedStatus bedStatus) { this.bedStatus = bedStatus; }
 
-    public Student getOccupant() { return occupant; }
-    public void setOccupant(Student occupant) { this.occupant = occupant; }
+    public Student getStudent() { return student; }
+    public void setStudent(Student student) { this.student = student; }
 }
