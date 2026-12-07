@@ -7,7 +7,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800">
-  <!-- 頂部導覽列 -->
   <header class="bg-indigo-700 text-white shadow">
     <div class="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
       <div class="flex items-center gap-3">
@@ -19,12 +18,16 @@
   </header>
 
   <main class="max-w-5xl mx-auto px-6 py-8">
+    <div id="action-toast" class="hidden mb-6 p-4 rounded-xl border text-sm font-medium shadow-sm flex items-center justify-between gap-4">
+      <span id="action-toast-text"></span>
+      <button type="button" onclick="hideToast()" class="text-xs opacity-70 hover:opacity-100">關閉 ✕</button>
+    </div>
+
     <div id="detail-container" class="space-y-6">
       <!-- 由 app.js 動態渲染 -->
     </div>
   </main>
 
-  <!-- 彈窗 1：退回申請 (ReturnReason 多選) -->
   <div id="modal-return" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
     <div class="bg-white rounded-xl p-6 w-full max-w-md shadow-xl">
       <h3 class="text-lg font-bold text-slate-800 mb-1">退回退宿申請</h3>
@@ -37,32 +40,29 @@
         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" value="OTHER" class="rounded"> 其他原因</label>
       </div>
       <div class="flex justify-end gap-2">
-        <button onclick="toggleModal('modal-return', false)" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-sm">取消</button>
-        <button onclick="handleReturnSubmit()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium">確認退回</button>
+        <button type="button" onclick="toggleModal('modal-return', false)" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-sm">取消</button>
+        <button type="button" onclick="handleReturnSubmit()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium">確認退回</button>
       </div>
     </div>
   </div>
 
-  <!-- 彈窗 2：要求現場檢查 (note) -->
   <div id="modal-onsite-req" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
     <div class="bg-white rounded-xl p-6 w-full max-w-md shadow-xl">
       <h3 class="text-lg font-bold text-slate-800 mb-1">要求現場檢查</h3>
       <p class="text-xs text-slate-500 mb-3">照片顯示設備可能損壞，請輸入現場檢查備註：</p>
       <textarea id="onsite-note-input" rows="3" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm mb-5 focus:outline-indigo-500" placeholder="例如：書桌桌面有明顯刮痕，需至現場確認損壞程度"></textarea>
       <div class="flex justify-end gap-2">
-        <button onclick="toggleModal('modal-onsite-req', false)" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-sm">取消</button>
-        <button onclick="handleOnsiteReqSubmit()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium">送出現場檢查通知</button>
+        <button type="button" onclick="toggleModal('modal-onsite-req', false)" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-sm">取消</button>
+        <button type="button" onclick="handleOnsiteReqSubmit()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium">送出現場檢查通知</button>
       </div>
     </div>
   </div>
 
-  <!-- 彈窗 3：送出現場檢查結果 (hasDamage + evidPhotoUrls) -->
   <div id="modal-onsite-res" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
     <div class="bg-white rounded-xl p-6 w-full max-w-md shadow-xl">
       <h3 class="text-lg font-bold text-slate-800 mb-1">登錄現場檢查結果</h3>
       <p class="text-xs text-slate-500 mb-4">請選擇現場查驗結果，此結果將決定最終結案時床位變為 AVAILABLE 或 DAMAGED：</p>
 
-      <!-- 兩個互斥選項按鈕 -->
       <div class="grid grid-cols-2 gap-3 mb-4">
         <button type="button" id="btn-no-damage" onclick="selectDamageOption(false)"
           class="p-3 border-2 border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition flex flex-col items-center gap-1">
@@ -75,11 +75,13 @@
         </button>
       </div>
 
-      <!-- 只有點選「確認設備有損壞」才會顯示的上傳區塊 -->
       <div id="damage-upload-section" class="hidden mb-5 p-3.5 bg-red-50/70 border border-red-200 rounded-lg">
-        <label class="block text-xs font-semibold text-red-800 mb-1.5">上傳現場損壞舉證照片（可按住 Ctrl / Shift 多選）</label>
+        <label class="block text-xs font-semibold text-red-800 mb-1.5">
+          上傳現場損壞舉證照片 <span class="text-red-600">（必填，至少 1 張，可多選）</span>
+        </label>
         <input type="file" id="evid-photo-file" accept="image/*" multiple onchange="updateOnsiteSubmitState()"
           class="w-full bg-white border border-red-200 rounded-lg p-1.5 text-sm file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:bg-red-100 file:text-red-700 hover:file:bg-red-200">
+        <p id="evid-upload-hint" class="text-xs text-red-700 mt-1.5">請至少選擇 1 張現場損壞舉證圖片（支援 jpg、png、gif、webp）</p>
       </div>
 
       <div class="flex justify-end gap-2 pt-2">
@@ -92,13 +94,11 @@
     </div>
   </div>
 
-  <!-- 彈窗 4：歸還鑰匙並結案 (isKeyLost) -->
   <div id="modal-return-key" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
     <div class="bg-white rounded-xl p-6 w-full max-w-md shadow-xl">
       <h3 class="text-lg font-bold text-slate-800 mb-1">確認歸還鑰匙並結案</h3>
-      <p class="text-xs text-slate-500 mb-4">請確認鑰匙歸還狀態，結案後申請單將轉為 APPROVED，並自動釋放或標記床位狀態：</p>
+      <p class="text-xs text-slate-500 mb-4">結案後申請單將轉為 APPROVED，系統會自動更新床位狀態並註銷該生宿舍門禁權限：</p>
 
-      <!-- 兩個互斥選項按鈕 -->
       <div class="grid grid-cols-2 gap-3 mb-6">
         <button type="button" id="btn-key-returned" onclick="selectKeyOption(false)"
           class="p-3 border-2 border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition flex flex-col items-center gap-1">
@@ -118,6 +118,19 @@
           確認結案
         </button>
       </div>
+    </div>
+  </div>
+
+  <div id="modal-lightbox" onclick="closeLightbox(event)" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+    <div class="relative max-w-4xl w-full flex flex-col items-center">
+      <div class="w-full flex justify-between items-center text-white mb-2 px-1">
+        <span id="lightbox-caption" class="text-sm font-medium"></span>
+        <div class="flex items-center gap-3">
+          <a id="lightbox-raw-link" href="#" target="_blank" rel="noopener noreferrer" class="text-xs underline text-indigo-200 hover:text-white">開新分頁檢視原圖</a>
+          <button type="button" onclick="closeLightbox()" class="bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded text-sm">關閉 ✕</button>
+        </div>
+      </div>
+      <img id="lightbox-img" src="" alt="照片預覽" class="max-h-[80vh] max-w-full rounded-lg shadow-2xl border border-white/20 object-contain bg-black">
     </div>
   </div>
 

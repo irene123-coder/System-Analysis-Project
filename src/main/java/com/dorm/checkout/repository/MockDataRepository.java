@@ -7,16 +7,20 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Repository
 public class MockDataRepository {
 
     private final Map<String, CheckOutApplication> applications = new LinkedHashMap<>();
+    private final Map<String, Student> students = new LinkedHashMap<>();
     private DormitoryManager defaultManager;
 
     @PostConstruct
     public void initData() {
-        // 1. 初始化宿舍、房間（101房 & 102房，共8床）與管理員
+        applications.clear();
+        students.clear();
+
         Dorm dorm = new Dorm("D01", "第一男生宿舍");
 
         Room room101 = new Room("101");
@@ -33,35 +37,19 @@ public class MockDataRepository {
         Bed bed8 = new Bed("102-D"); bed8.setBedStatus(BedStatus.OCCUPIED);
         room102.setBeds(Arrays.asList(bed5, bed6, bed7, bed8));
 
-        dorm.setRooms(Arrays.asList(room101, room102));
+        dorm.addRoom(room101);
+        dorm.addRoom(room102);
         defaultManager = new DormitoryManager("M001", "王大明", dorm);
 
-        // 2. 初始化 8 位學生與床位綁定
-        Student s1 = new Student("S1101", "陳小明", "ming@univ.edu.tw");
-        s1.setBed(bed1); bed1.setStudent(s1);
+        Student s1 = registerStudent("S1101", "陳小明", "ming@univ.edu.tw", bed1, dorm);
+        Student s2 = registerStudent("S1102", "林小華", "hua@univ.edu.tw", bed2, dorm);
+        Student s3 = registerStudent("S1103", "張小美", "mei@univ.edu.tw", bed3, dorm);
+        Student s4 = registerStudent("S1104", "李大同", "tong@univ.edu.tw", bed4, dorm);
+        Student s5 = registerStudent("S1105", "王建國", "guo@univ.edu.tw", bed5, dorm);
+        Student s6 = registerStudent("S1106", "周雅婷", "ting@univ.edu.tw", bed6, dorm);
+        Student s7 = registerStudent("S1107", "吳宗憲", "xian@univ.edu.tw", bed7, dorm);
+        Student s8 = registerStudent("S1108", "蔡依林", "jolin@univ.edu.tw", bed8, dorm);
 
-        Student s2 = new Student("S1102", "林小華", "hua@univ.edu.tw");
-        s2.setBed(bed2); bed2.setStudent(s2);
-
-        Student s3 = new Student("S1103", "張小美", "mei@univ.edu.tw");
-        s3.setBed(bed3); bed3.setStudent(s3);
-
-        Student s4 = new Student("S1104", "李大同", "tong@univ.edu.tw");
-        s4.setBed(bed4); bed4.setStudent(s4);
-
-        Student s5 = new Student("S1105", "王建國", "guo@univ.edu.tw");
-        s5.setBed(bed5); bed5.setStudent(s5);
-
-        Student s6 = new Student("S1106", "周雅婷", "ting@univ.edu.tw");
-        s6.setBed(bed6); bed6.setStudent(s6);
-
-        Student s7 = new Student("S1107", "吳宗憲", "xian@univ.edu.tw");
-        s7.setBed(bed7); bed7.setStudent(s7);
-
-        Student s8 = new Student("S1108", "蔡依林", "jolin@univ.edu.tw");
-        s8.setBed(bed8); bed8.setStudent(s8);
-
-        // 3. 定義預設 5 張退宿檢查照片（床鋪、書桌、衣櫃、地板、衛浴）
         List<String> fiveCheckPhotos = Arrays.asList(
                 "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=600",
                 "https://images.unsplash.com/photo-1513694203232-719a280e022f?w=600",
@@ -70,25 +58,20 @@ public class MockDataRepository {
                 "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=600"
         );
 
-        // 4. 建立 5 筆「待初審 (PENDING)」假資料（每筆皆帶 5 張照片）
         CheckOutApplication app1 = new CheckOutApplication("APP-001", s1, bed1, new ArrayList<>(fiveCheckPhotos));
         CheckOutApplication app2 = new CheckOutApplication("APP-002", s2, bed2, new ArrayList<>(fiveCheckPhotos));
         CheckOutApplication app3 = new CheckOutApplication("APP-003", s3, bed3, new ArrayList<>(fiveCheckPhotos));
         CheckOutApplication app4 = new CheckOutApplication("APP-004", s4, bed4, new ArrayList<>(fiveCheckPhotos));
         CheckOutApplication app5 = new CheckOutApplication("APP-005", s5, bed5, new ArrayList<>(fiveCheckPhotos));
 
-        // 5. 建立 3 筆「其他審核階段」假資料（每筆皆帶 5 張照片）
-        // (1) 需現場檢查 (ONSITE_CHECK_REQUIRED)
         CheckOutApplication app6 = new CheckOutApplication("APP-006", s6, bed6, new ArrayList<>(fiveCheckPhotos));
         app6.requireOnsiteCheck("照片中書桌角落似乎有明顯刮痕，需現場確認");
         app6.setReviewer(defaultManager);
 
-        // (2) 待歸還鑰匙 (READY_TO_RETURN_KEY)
         CheckOutApplication app7 = new CheckOutApplication("APP-007", s7, bed7, new ArrayList<>(fiveCheckPhotos));
         app7.passCheck();
         app7.setReviewer(defaultManager);
 
-        // (3) 已退回 (RETURNED)
         CheckOutApplication app8 = new CheckOutApplication("APP-008", s8, bed8, new ArrayList<>(fiveCheckPhotos));
         app8.returnAppli(Arrays.asList(ReturnReason.TRASH_NOT_REMOVED, ReturnReason.FLOOR_NOT_CLEANED));
         app8.setReviewer(defaultManager);
@@ -103,6 +86,15 @@ public class MockDataRepository {
         save(app8);
     }
 
+    private Student registerStudent(String studentID, String name, String email, Bed bed, Dorm dorm) {
+        Student student = new Student(studentID, name, email);
+        student.setBed(bed);
+        bed.setStudent(student);
+        dorm.updateGateAccess(studentID, true);
+        students.put(studentID, student);
+        return student;
+    }
+
     public List<CheckOutApplication> findAll() {
         return new ArrayList<>(applications.values());
     }
@@ -111,11 +103,42 @@ public class MockDataRepository {
         return Optional.ofNullable(applications.get(id));
     }
 
+    public List<CheckOutApplication> findByStudentId(String studentID) {
+        if (studentID == null || studentID.isBlank()) {
+            return List.of();
+        }
+        return applications.values().stream()
+                .filter(app -> app.getStudent() != null
+                        && studentID.equalsIgnoreCase(app.getStudent().getStudentID()))
+                .collect(Collectors.toList());
+    }
+
+    public Optional<Student> findStudentById(String studentID) {
+        if (studentID == null || studentID.isBlank()) {
+            return Optional.empty();
+        }
+        return students.values().stream()
+                .filter(s -> studentID.equalsIgnoreCase(s.getStudentID()))
+                .findFirst();
+    }
+
     public void save(CheckOutApplication app) {
         applications.put(app.getApplicationID(), app);
+        if (app.getStudent() != null) {
+            List<CheckOutApplication> studentApps = app.getStudent().getCheckOutApplications();
+            boolean exists = studentApps.stream()
+                    .anyMatch(existing -> app.getApplicationID().equals(existing.getApplicationID()));
+            if (!exists) {
+                studentApps.add(app);
+            }
+        }
     }
 
     public DormitoryManager getDefaultManager() {
         return defaultManager;
+    }
+
+    public Dorm getDefaultDorm() {
+        return defaultManager != null ? defaultManager.getDorm() : null;
     }
 }
