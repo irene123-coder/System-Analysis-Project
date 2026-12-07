@@ -31,8 +31,10 @@ let currentGateAccess = null;
 let currentFilter = 'ALL';
 let currentAppId = null;
 let activeStudentQuery = '';
+let lastSearchNotFoundMessage = '';
 let selectedHasDamage = null;
 let selectedIsKeyLost = null;
+let isActionInProgress = false;
 
 function escapeHtml(value) {
   if (value === null || value === undefined) return '';
@@ -42,6 +44,23 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function isSafeImageUrl(url) {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  return trimmed.startsWith('https://') || trimmed.startsWith('http://') || trimmed.startsWith('/');
+}
+
+function sanitizeImageUrl(url) {
+  return isSafeImageUrl(url) ? url.trim() : '';
+}
+
+function navigateToDetail(el) {
+  const appId = el?.dataset?.appId;
+  if (appId) {
+    window.location.href = `detail.html?id=${encodeURIComponent(appId)}`;
+  }
 }
 
 function findRoomNumberByBed(dorm, bedNumber) {
@@ -56,7 +75,8 @@ function findRoomNumberByBed(dorm, bedNumber) {
 
 function hasAuthorizedGateAccess(dorm, studentId) {
   if (!dorm || !Array.isArray(dorm.authorizedStudentIDs) || !studentId) return false;
-  return dorm.authorizedStudentIDs.includes(studentId);
+  const target = studentId.trim().toLowerCase();
+  return dorm.authorizedStudentIDs.some(id => typeof id === 'string' && id.trim().toLowerCase() === target);
 }
 
 function renderBedStatusBadge(bedStatus) {
@@ -103,18 +123,18 @@ async function loadListData() {
       const errData = await appsRes.json().catch(() => ({}));
       allApplications = [];
       if (appsRes.status === 404) {
+        lastSearchNotFoundMessage = errData.error || '查無住宿資料';
         showSearchFeedback(
-          `${errData.error || '查無住宿資料'}，請確認學號後重新輸入，或點選「清除條件」返回全部申請列表。`,
+          `${lastSearchNotFoundMessage}，請確認學號後重新輸入，或點選「清除條件」返回全部申請列表。`,
           'error'
         );
-        if (tbody) {
-          tbody.innerHTML = `<tr><td colspan="10" class="py-12 text-center text-red-500 font-medium">${escapeHtml(errData.error || '查無住宿資料')}</td></tr>`;
-        }
+        renderApplicationList();
         return;
       }
       throw new Error(errData.error || '載入申請單失敗');
     }
 
+    lastSearchNotFoundMessage = '';
     allApplications = await appsRes.json();
 
     if (activeStudentQuery) {
@@ -178,6 +198,7 @@ async function clearStudentSearch() {
   const input = document.getElementById('student-search-input');
   const clearBtn = document.getElementById('btn-clear-search');
   activeStudentQuery = '';
+  lastSearchNotFoundMessage = '';
   if (input) input.value = '';
   if (clearBtn) clearBtn.classList.add('hidden');
   hideSearchFeedback();
@@ -231,6 +252,11 @@ function renderApplicationList() {
   const tbody = document.getElementById('application-list-body');
   if (!tbody) return;
 
+  if (lastSearchNotFoundMessage) {
+    tbody.innerHTML = `<tr><td colspan="10" class="py-12 text-center text-red-500 font-medium">${escapeHtml(lastSearchNotFoundMessage)}</td></tr>`;
+    return;
+  }
+
   const filtered = currentFilter === 'ALL'
     ? allApplications
     : allApplications.filter(app => app.applicationStatus === currentFilter);
@@ -255,7 +281,7 @@ function renderApplicationList() {
 
     const appIdEsc = escapeHtml(app.applicationID);
     return `
-      <tr onclick="window.location.href='detail.html?id=${encodeURIComponent(app.applicationID)}'" class="hover:bg-indigo-50/50 cursor-pointer transition">
+      <tr data-app-id="${appIdEsc}" onclick="navigateToDetail(this)" class="hover:bg-indigo-50/50 cursor-pointer transition">
         <td class="py-3.5 px-4 font-mono font-bold text-indigo-700 whitespace-nowrap">${appIdEsc}</td>
         <td class="py-3.5 px-4 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(app.student?.name || '-')}</td>
         <td class="py-3.5 px-4 text-slate-600 font-mono whitespace-nowrap">${escapeHtml(studentId || '-')}</td>
@@ -419,10 +445,12 @@ function renderDetailContent(app) {
       </div>
       <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
         ${(app.photoUrls || []).map((url, idx) => {
+          const safeUrl = sanitizeImageUrl(url);
+          if (!safeUrl) return '';
           const caption = CHECKOUT_PHOTO_LABELS[idx] || `退宿照片 #${idx + 1}`;
           return `
-            <button type="button" onclick="openLightbox('${escapeHtml(url)}', '${escapeHtml(caption)}')" class="group text-left block overflow-hidden rounded-lg border border-slate-200 hover:border-indigo-400 transition">
-              <img src="${escapeHtml(url)}" alt="${escapeHtml(caption)}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-200">
+            <button type="button" data-url="${escapeHtml(safeUrl)}" data-caption="${escapeHtml(caption)}" onclick="openLightboxFromButton(this)" class="group text-left block overflow-hidden rounded-lg border border-slate-200 hover:border-indigo-400 transition">
+              <img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(caption)}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-200">
               <div class="px-3 py-1.5 bg-slate-50 text-xs font-medium text-slate-600">${escapeHtml(caption)}</div>
             </button>
           `;
@@ -438,10 +466,12 @@ function renderDetailContent(app) {
         </div>
         <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
           ${app.damageEvidPhotoUrls.map((url, idx) => {
+            const safeUrl = sanitizeImageUrl(url);
+            if (!safeUrl) return '';
             const caption = `現場損壞舉證 #${idx + 1}`;
             return `
-              <button type="button" onclick="openLightbox('${escapeHtml(url)}', '${escapeHtml(caption)}')" class="group text-left block overflow-hidden rounded-lg border border-red-300 hover:border-red-500 transition">
-                <img src="${escapeHtml(url)}" alt="${escapeHtml(caption)}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-200">
+              <button type="button" data-url="${escapeHtml(safeUrl)}" data-caption="${escapeHtml(caption)}" onclick="openLightboxFromButton(this)" class="group text-left block overflow-hidden rounded-lg border border-red-300 hover:border-red-500 transition">
+                <img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(caption)}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-200">
                 <div class="px-3 py-1.5 bg-red-50 text-xs font-medium text-red-700">${escapeHtml(caption)}</div>
               </button>
             `;
@@ -502,6 +532,8 @@ function hideToast() {
 }
 
 async function callAction(endpoint, payload = null, successMessage = '操作已完成') {
+  if (isActionInProgress) return;
+  isActionInProgress = true;
   try {
     const options = {
       method: 'POST',
@@ -530,6 +562,8 @@ async function callAction(endpoint, payload = null, successMessage = '操作已�
   } catch (err) {
     showToast('網路請求發生錯誤，請檢查後端連線', 'error');
     console.error(err);
+  } finally {
+    isActionInProgress = false;
   }
 }
 
@@ -681,16 +715,22 @@ function handleOnsiteReqSubmit() {
 }
 
 async function handleOnsiteResSubmit() {
-  if (selectedHasDamage === null) return;
+  if (selectedHasDamage === null || isActionInProgress) return;
 
   const hasDamage = selectedHasDamage;
   const fileInput = document.getElementById('evid-photo-file');
+  const submitBtn = document.getElementById('btn-submit-onsite');
   const evidPhotoUrls = [];
 
   if (hasDamage) {
     if (!fileInput || fileInput.files.length === 0) {
       alert('確認設備有人為損毀時，必須至少上傳 1 張舉證照片！');
       return;
+    }
+    isActionInProgress = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '上傳照片中...';
     }
     try {
       for (const file of fileInput.files) {
@@ -711,11 +751,17 @@ async function handleOnsiteResSubmit() {
     } catch (err) {
       showToast('上傳照片時發生網路錯誤', 'error');
       return;
+    } finally {
+      isActionInProgress = false;
+      if (submitBtn) {
+        submitBtn.textContent = '完成現場檢查';
+        updateOnsiteSubmitState();
+      }
     }
   }
 
   toggleModal('modal-onsite-res', false);
-  callAction(
+  await callAction(
     'onsite-result',
     { hasDamage, evidPhotoUrls },
     hasDamage
@@ -725,7 +771,7 @@ async function handleOnsiteResSubmit() {
 }
 
 function handleReturnKeySubmit() {
-  if (selectedIsKeyLost === null) return;
+  if (selectedIsKeyLost === null || isActionInProgress) return;
   const isKeyLost = selectedIsKeyLost;
   toggleModal('modal-return-key', false);
   callAction(
@@ -737,7 +783,15 @@ function handleReturnKeySubmit() {
   );
 }
 
+function openLightboxFromButton(el) {
+  const url = el?.dataset?.url;
+  const caption = el?.dataset?.caption || '照片預覽';
+  if (!isSafeImageUrl(url)) return;
+  openLightbox(url, caption);
+}
+
 function openLightbox(url, caption) {
+  if (!isSafeImageUrl(url)) return;
   const modal = document.getElementById('modal-lightbox');
   const img = document.getElementById('lightbox-img');
   const cap = document.getElementById('lightbox-caption');

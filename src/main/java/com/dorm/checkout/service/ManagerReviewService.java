@@ -89,10 +89,16 @@ public class ManagerReviewService {
 
     public CheckOutApplication submitOnsiteCheckResult(String id, boolean hasDamage, List<String> evidPhotoUrls) {
         CheckOutApplication app = getApplicationOrThrow(id);
-        if (hasDamage && (evidPhotoUrls == null || evidPhotoUrls.isEmpty())) {
+        List<String> validPhotoUrls = (evidPhotoUrls == null)
+                ? List.of()
+                : evidPhotoUrls.stream()
+                        .filter(url -> url != null && !url.isBlank())
+                        .map(String::trim)
+                        .toList();
+        if (hasDamage && validPhotoUrls.isEmpty()) {
             throw new IllegalArgumentException("確認設備有人為損毀時，必須至少上傳一張現場舉證照片");
         }
-        app.submitOnsiteCheckResult(hasDamage, evidPhotoUrls);
+        app.submitOnsiteCheckResult(hasDamage, validPhotoUrls);
         app.setReviewer(repository.getDefaultManager());
         repository.save(app);
 

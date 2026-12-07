@@ -68,11 +68,12 @@ class CheckoutApplicationTests {
         assertThrows(IllegalArgumentException.class, () -> dorm.addRoom(null));
 
         assertTrue(dorm.updateGateAccess("S2001", true));
-        assertFalse(dorm.updateGateAccess("S2001", true));
+        assertFalse(dorm.updateGateAccess("s2001", true));
         assertTrue(dorm.hasGateAccess("S2001"));
+        assertTrue(dorm.hasGateAccess("s2001"));
         assertTrue(dorm.getDormInfo().contains("D02"));
 
-        assertTrue(dorm.updateGateAccess("S2001"));
+        assertTrue(dorm.updateGateAccess("s2001"));
         assertFalse(dorm.hasGateAccess("S2001"));
         assertFalse(dorm.updateGateAccess("S2001"));
         assertThrows(IllegalArgumentException.class, () -> dorm.updateGateAccess(" "));
@@ -201,5 +202,36 @@ class CheckoutApplicationTests {
         Path uploadedFile = Paths.get("uploads").resolve(filename);
         assertTrue(Files.exists(uploadedFile));
         Files.deleteIfExists(uploadedFile);
+    }
+
+    @Test
+    void apiEdgeCasesNullBodiesCaseInsensitiveGateAndCompactReviewerJson() throws Exception {
+        mockMvc.perform(get("/api/manager/checkouts/gate-access/s1107"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasGateAccess").value(true));
+
+        mockMvc.perform(post("/api/manager/checkouts/APP-003/return")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"returnReasons\": null}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+
+        mockMvc.perform(post("/api/manager/checkouts/APP-006/onsite-result")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"hasDamage\": true, \"evidPhotoUrls\": [\"\", null]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+
+        MockMultipartFile illegalNameFile = new MockMultipartFile(
+                "file", "bad*name?.png", "image/png", new byte[]{1, 2, 3});
+        mockMvc.perform(multipart("/api/manager/checkouts/upload").file(illegalNameFile))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").exists());
+
+        mockMvc.perform(get("/api/manager/checkouts/APP-007"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewer.dorm.dormID").value("D01"))
+                .andExpect(jsonPath("$.reviewer.dorm.rooms").doesNotExist())
+                .andExpect(jsonPath("$.reviewer.dorm.authorizedStudentIDs").doesNotExist());
     }
 }

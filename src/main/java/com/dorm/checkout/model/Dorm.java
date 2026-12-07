@@ -66,13 +66,16 @@ public class Dorm {
 
     public boolean updateGateAccess(String studentID, boolean grantAccess) {
         validateStudentID(studentID);
+        String normalized = studentID.trim();
         if (grantAccess) {
-            if (!authorizedStudentIDs.contains(studentID)) {
-                return authorizedStudentIDs.add(studentID);
+            boolean exists = authorizedStudentIDs.stream()
+                    .anyMatch(id -> id.equalsIgnoreCase(normalized));
+            if (!exists) {
+                return authorizedStudentIDs.add(normalized);
             }
             return false;
         } else {
-            return authorizedStudentIDs.remove(studentID);
+            return authorizedStudentIDs.removeIf(id -> id.equalsIgnoreCase(normalized));
         }
     }
 
@@ -80,7 +83,8 @@ public class Dorm {
         if (studentID == null || studentID.isBlank()) {
             return false;
         }
-        return authorizedStudentIDs.contains(studentID);
+        String normalized = studentID.trim();
+        return authorizedStudentIDs.stream().anyMatch(id -> id.equalsIgnoreCase(normalized));
     }
 
     private void validateStudentID(String studentID) {

@@ -8,12 +8,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/manager/checkouts")
@@ -89,10 +90,16 @@ public class ManagerCheckOutController {
             @PathVariable String id,
             @RequestBody(required = false) Map<String, List<String>> body) {
         try {
-            List<String> reasonStrs = (body != null) ? body.getOrDefault("returnReasons", List.of()) : List.of();
-            List<ReturnReason> reasons = reasonStrs.stream()
-                    .map(ReturnReason::valueOf)
-                    .collect(Collectors.toList());
+            List<String> reasonStrs = (body != null && body.get("returnReasons") != null)
+                    ? body.get("returnReasons")
+                    : List.of();
+            List<ReturnReason> reasons = new ArrayList<>();
+            for (String reasonStr : reasonStrs) {
+                if (reasonStr == null || reasonStr.isBlank()) {
+                    throw new IllegalArgumentException("退回原因不可包含空值");
+                }
+                reasons.add(ReturnReason.valueOf(reasonStr.trim()));
+            }
             return ResponseEntity.ok(reviewService.returnApplication(id, reasons));
         } catch (Exception e) {
             return handleError(e);
@@ -104,7 +111,7 @@ public class ManagerCheckOutController {
             @PathVariable String id,
             @RequestBody(required = false) Map<String, String> body) {
         try {
-            String note = (body != null) ? body.getOrDefault("note", "") : "";
+            String note = (body != null && body.get("note") != null) ? body.get("note") : "";
             return ResponseEntity.ok(reviewService.requireOnsiteCheck(id, note));
         } catch (Exception e) {
             return handleError(e);
@@ -112,15 +119,19 @@ public class ManagerCheckOutController {
     }
 
     @PostMapping("/{id}/onsite-result")
-    @SuppressWarnings("unchecked")
     public ResponseEntity<?> submitOnsiteResult(
             @PathVariable String id,
             @RequestBody(required = false) Map<String, Object> body) {
         try {
             boolean hasDamage = body != null && Boolean.TRUE.equals(body.get("hasDamage"));
-            List<String> urls = (body != null && body.get("evidPhotoUrls") instanceof List<?>)
-                    ? (List<String>) body.get("evidPhotoUrls")
-                    : List.of();
+            List<String> urls = new ArrayList<>();
+            if (body != null && body.get("evidPhotoUrls") instanceof List<?> rawList) {
+                for (Object item : rawList) {
+                    if (item instanceof String str && !str.isBlank()) {
+                        urls.add(str.trim());
+                    }
+                }
+            }
             return ResponseEntity.ok(reviewService.submitOnsiteCheckResult(id, hasDamage, urls));
         } catch (Exception e) {
             return handleError(e);
@@ -147,9 +158,14 @@ public class ManagerCheckOutController {
             }
 
             String originalName = file.getOriginalFilename();
-            String safeBaseName = (originalName != null)
-                    ? Paths.get(originalName).getFileName().toString()
-                    : "";
+            String safeBaseName;
+            try {
+                safeBaseName = (originalName != null)
+                        ? Paths.get(originalName).getFileName().toString()
+                        : "";
+            } catch (InvalidPathException ex) {
+                return ResponseEntity.badRequest().body(Map.of("error", "檔案名稱包含不合法字元"));
+            }
             String lowerName = safeBaseName.toLowerCase(Locale.ROOT);
             String extension = "";
             int dotIndex = lowerName.lastIndexOf('.');
@@ -176,7 +192,9 @@ public class ManagerCheckOutController {
                 return ResponseEntity.badRequest().body(Map.of("error", "不合法的檔案名稱"));
             }
 
-            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+            try (InputStream inputStream = file.getInputStream()) {
+                Files.copy(inputStream, filePath, StandardCopyOption.REPLACE_EXISTING);
+            }
             return ResponseEntity.ok(Map.of("url", "/" + filename));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "上傳失敗：" + e.getMessage()));
