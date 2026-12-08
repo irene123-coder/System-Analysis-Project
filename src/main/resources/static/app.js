@@ -29,6 +29,11 @@ let allApplications = [];
 let currentFilter = 'ALL';
 let currentAppId = null;
 
+// 共用小工具：取得宿舍名稱（相容巢狀物件或扁平屬性）
+function getDormName(app) {
+  return app.bed?.room?.dorm?.dormName || app.dorm?.dormName || app.dormName || '-';
+}
+
 // ================= 1. 列表頁 (index.html) 邏輯 =================
 
 async function initListPage() {
@@ -74,6 +79,7 @@ function renderApplicationList() {
 
   tbody.innerHTML = filtered.map(app => {
     const st = STATUS_CONFIG[app.applicationStatus] || { label: app.applicationStatus, badge: 'bg-gray-100' };
+    const dormName = getDormName(app);
 
     // 組合備註或退回原因顯示
     let noteHtml = '<span class="text-slate-300">-</span>';
@@ -89,13 +95,13 @@ function renderApplicationList() {
         <td class="py-3.5 px-4 font-mono font-bold text-indigo-700 whitespace-nowrap">${app.applicationID}</td>
         <td class="py-3.5 px-4 font-medium text-slate-800 whitespace-nowrap">${app.student?.name || '-'}</td>
         <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">${app.student?.studentID || '-'}</td>
+        <td class="py-3.5 px-4 font-medium text-slate-700 whitespace-nowrap">${dormName}</td>
         <td class="py-3.5 px-4 font-medium text-slate-700 whitespace-nowrap">${app.bed?.bedNumber || '-'}</td>
         <td class="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">${formatDateTime(app.appliSubmitTime)}</td>
         <td class="py-3.5 px-4 whitespace-nowrap">
           <span class="px-2.5 py-1 rounded-full text-xs font-semibold border ${st.badge}">${st.label}</span>
         </td>
         <td class="py-3.5 px-4 max-w-xs truncate">${noteHtml}</td>
-        <td class="py-3.5 px-4 text-center text-xs text-slate-500 whitespace-nowrap">${app.photoUrls?.length || 0} 張</td>
         <td class="py-3.5 px-4 text-right whitespace-nowrap">
           <a href="detail.html?id=${app.applicationID}" class="inline-flex items-center px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold transition">
             審核 →
@@ -134,6 +140,7 @@ async function initDetailPage() {
 function renderDetailContent(app) {
   const st = STATUS_CONFIG[app.applicationStatus] || { label: app.applicationStatus, badge: 'bg-gray-100' };
   const isPending = app.applicationStatus === 'PENDING';
+  const dormName = getDormName(app);
 
   document.getElementById('detail-container').innerHTML = `
     <!-- 基本資料與狀態面板 -->
@@ -158,7 +165,8 @@ function renderDetailContent(app) {
           <p><span class="text-slate-500">學生姓名：</span>${app.student?.name}</p>
           <p><span class="text-slate-500">學號：</span>${app.student?.studentID}</p>
           <p><span class="text-slate-500">聯絡信箱：</span>${app.student?.email}</p>
-          <p><span class="text-slate-500">所屬床位：</span><b>${app.bed?.bedNumber}</b></p>
+          <p><span class="text-slate-500">宿舍：</span>${dormName}</p>
+          <p><span class="text-slate-500">房間床位：</span>${app.bed?.bedNumber || '-'}</p>
         </div>
 
         <div class="space-y-2">

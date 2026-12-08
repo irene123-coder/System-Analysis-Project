@@ -15,6 +15,7 @@ public class Bed {
     // --- 類別屬性 ---
     private String bedNumber;
     private BedStatus bedStatus;
+    private Room room;
 
     // --- 關聯物件 ---
     @JsonIgnore
@@ -61,6 +62,9 @@ public class Bed {
     public BedStatus getBedStatus() { return bedStatus; }
     public void setBedStatus(BedStatus bedStatus) { this.bedStatus = bedStatus; }
 
+    public Room getRoom() { return room; }
+    public void setRoom(Room room) { this.room = room; }
+    
     public Student getStudent() { return student; }
     public void setStudent(Student student) { this.student = student; }
 }

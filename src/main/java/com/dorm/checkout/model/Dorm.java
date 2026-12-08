@@ -1,11 +1,14 @@
 package com.dorm.checkout.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.ArrayList;
 import java.util.List;
 
 public class Dorm {
     private String dormID;
     private String dormName;
+
+    @JsonIgnore
     private List<Room> rooms = new ArrayList<>();
 
     public Dorm() {}
