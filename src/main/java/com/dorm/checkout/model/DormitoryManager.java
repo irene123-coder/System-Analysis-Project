@@ -1,5 +1,7 @@
 package com.dorm.checkout.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 public class DormitoryManager {
 
     // --- 類別屬性 (對應 Class Diagram) ---
@@ -7,6 +9,7 @@ public class DormitoryManager {
     private String name;
 
     // --- 關聯物件 (對應 Class Diagram 多重性) ---
+    @JsonIgnoreProperties({"rooms", "authorizedStudentIDs"})
     private Dorm dorm;          // 1..1 manages
 
     // --- 建構子 ---

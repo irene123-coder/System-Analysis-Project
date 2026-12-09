@@ -7,22 +7,49 @@
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 min-h-screen text-slate-800">
-  <!-- 頂部導覽列 -->
   <header class="bg-indigo-700 text-white shadow">
-    <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap justify-between items-center gap-3">
       <div>
         <h1 class="text-xl font-bold tracking-wide">宿舍退宿審核系統</h1>
         <p class="text-indigo-200 text-xs mt-0.5">系統分析與設計專題 — Use Case: 宿管人員處理退宿申請</p>
       </div>
-      <div class="text-right text-sm">
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <span id="header-dorm-badge" class="bg-indigo-600/80 border border-indigo-400/40 px-3 py-1 rounded-full text-xs">
+          宿舍載入中...
+        </span>
         <span class="bg-indigo-800 px-3 py-1 rounded-full">管理員：王大明 (M001)</span>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-6 py-8">
-    <!-- 狀態篩選列與重新整理 -->
-    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-6">
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex flex-wrap justify-between items-center gap-4">
+        <form id="student-search-form" onsubmit="handleStudentSearch(event)" class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+          <label for="student-search-input" class="text-sm font-semibold text-slate-700 whitespace-nowrap">學號查詢：</label>
+          <input
+            type="text"
+            id="student-search-input"
+            placeholder="輸入學號（例如 S1101）"
+            class="flex-1 max-w-xs border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+          <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-lg text-sm font-medium shadow-sm transition">
+            查詢
+          </button>
+          <button type="button" id="btn-clear-search" onclick="clearStudentSearch()" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+            清除條件
+          </button>
+        </form>
+
+        <div id="dorm-summary-text" class="text-xs text-slate-500">
+          <!-- 由 app.js 動態渲染宿舍與門禁統計 -->
+        </div>
+      </div>
+
+      <div id="search-feedback" class="hidden mt-3"></div>
+    </section>
+
+    <div class="flex flex-wrap justify-between items-center gap-4">
       <div class="flex flex-wrap gap-2" id="filter-tabs">
         <button data-status="ALL" class="filter-btn bg-indigo-600 text-white px-4 py-1.5 rounded-full text-sm font-medium shadow-sm">全部申請</button>
         <button data-status="PENDING" class="filter-btn bg-white text-slate-600 hover:bg-slate-100 px-4 py-1.5 rounded-full text-sm font-medium border">待初審</button>
@@ -31,12 +58,11 @@
         <button data-status="RETURNED" class="filter-btn bg-white text-slate-600 hover:bg-slate-100 px-4 py-1.5 rounded-full text-sm font-medium border">已退回</button>
         <button data-status="APPROVED" class="filter-btn bg-white text-slate-600 hover:bg-slate-100 px-4 py-1.5 rounded-full text-sm font-medium border">已結案</button>
       </div>
-      <button onclick="initListPage()" class="text-sm bg-white border border-slate-300 hover:bg-slate-100 px-3 py-1.5 rounded-lg shadow-sm">
+      <button onclick="refreshListPage()" class="text-sm bg-white border border-slate-300 hover:bg-slate-100 px-3 py-1.5 rounded-lg shadow-sm">
         重新整理資料
       </button>
     </div>
 
-    <!-- 申請單表格列表 -->
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
@@ -45,7 +71,8 @@
               <th class="py-3.5 px-4">申請單編號</th>
               <th class="py-3.5 px-4">學生姓名</th>
               <th class="py-3.5 px-4">學號</th>
-              <th class="py-3.5 px-4">床位</th>
+              <th class="py-3.5 px-4">床位 / 狀態</th>
+              <th class="py-3.5 px-4">門禁權限</th>
               <th class="py-3.5 px-4">送出時間</th>
               <th class="py-3.5 px-4">審核狀態</th>
               <th class="py-3.5 px-4">備註 / 退件原因</th>
