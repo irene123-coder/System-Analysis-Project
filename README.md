@@ -128,7 +128,7 @@ macOS / Linux:
 Windows:
 
 ```bat
-mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
 Then open: <http://localhost:8080/index.html>
@@ -274,7 +274,7 @@ macOS / Linux：
 Windows：
 
 ```bat
-mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
 啟動後於瀏覽器開啟：<http://localhost:8080/index.html>
