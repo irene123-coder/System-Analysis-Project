@@ -451,7 +451,6 @@ function renderDetailContent(app) {
           return `
             <button type="button" data-url="${escapeHtml(safeUrl)}" data-caption="${escapeHtml(caption)}" onclick="openLightboxFromButton(this)" class="group text-left block overflow-hidden rounded-lg border border-slate-200 hover:border-indigo-400 transition">
               <img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(caption)}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-200">
-              <div class="px-3 py-1.5 bg-slate-50 text-xs font-medium text-slate-600">${escapeHtml(caption)}</div>
             </button>
           `;
         }).join('')}
