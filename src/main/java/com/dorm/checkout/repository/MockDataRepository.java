@@ -58,22 +58,55 @@ public class MockDataRepository {
                 "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=600"
         );
 
-        CheckOutApplication app1 = new CheckOutApplication("APP-001", s1, bed1, new ArrayList<>(fiveCheckPhotos));
-        CheckOutApplication app2 = new CheckOutApplication("APP-002", s2, bed2, new ArrayList<>(fiveCheckPhotos));
-        CheckOutApplication app3 = new CheckOutApplication("APP-003", s3, bed3, new ArrayList<>(fiveCheckPhotos));
-        CheckOutApplication app4 = new CheckOutApplication("APP-004", s4, bed4, new ArrayList<>(fiveCheckPhotos));
-        CheckOutApplication app5 = new CheckOutApplication("APP-005", s5, bed5, new ArrayList<>(fiveCheckPhotos));
+                // 3. 定義不同情境的退宿檢查照片（對應 src/main/resources/static/images/ 檔名與副檔名大小寫）
+        // (A) 正常清潔照片（5張）
+        List<String> cleanPhotos = Arrays.asList(
+                "/images/1.jpg",
+                "/images/2.JPG",
+                "/images/3.jpg",
+                "/images/4.JPG",
+                "/images/5.PNG"
+        );
 
-        CheckOutApplication app6 = new CheckOutApplication("APP-006", s6, bed6, new ArrayList<>(fiveCheckPhotos));
+        // (B) 含疑似損壞照片（供現場檢查案例使用）
+        List<String> damageCheckPhotos = Arrays.asList(
+                "/images/1damage.PNG",
+                "/images/2damage.PNG",
+                "/images/3.jpg",
+                "/images/4.JPG",
+                "/images/5.PNG"
+        );
+
+        // (C) 含垃圾未清與照片模糊（供退件／待初審測試退回功能使用）
+        List<String> dirtyOrUnclearPhotos = Arrays.asList(
+                "/images/1trash.PNG",
+                "/images/2trash.PNG",
+                "/images/3unclear.PNG",
+                "/images/4trash.PNG",
+                "/images/5trash.PNG"
+        );
+
+        // 4. 建立 5 筆「待初審 (PENDING)」假資料
+        CheckOutApplication app1 = new CheckOutApplication("APP-001", s1, bed1, new ArrayList<>(cleanPhotos));
+        CheckOutApplication app2 = new CheckOutApplication("APP-002", s2, bed2, new ArrayList<>(dirtyOrUnclearPhotos)); // 可測試退回申請
+        CheckOutApplication app3 = new CheckOutApplication("APP-003", s3, bed3, new ArrayList<>(damageCheckPhotos));    // 可測試要求現場檢查
+        CheckOutApplication app4 = new CheckOutApplication("APP-004", s4, bed4, new ArrayList<>(cleanPhotos));
+        CheckOutApplication app5 = new CheckOutApplication("APP-005", s5, bed5, new ArrayList<>(cleanPhotos));
+
+        // 5. 建立 3 筆「其他審核階段」假資料
+        // (1) 需現場檢查 (ONSITE_CHECK_REQUIRED) — 顯示含 damage 的照片
+        CheckOutApplication app6 = new CheckOutApplication("APP-006", s6, bed6, new ArrayList<>(damageCheckPhotos));
         app6.requireOnsiteCheck("照片中書桌角落似乎有明顯刮痕，需現場確認");
         app6.setReviewer(defaultManager);
 
-        CheckOutApplication app7 = new CheckOutApplication("APP-007", s7, bed7, new ArrayList<>(fiveCheckPhotos));
+        // (2) 待歸還鑰匙 (READY_TO_RETURN_KEY) — 顯示正常清潔照片
+        CheckOutApplication app7 = new CheckOutApplication("APP-007", s7, bed7, new ArrayList<>(cleanPhotos));
         app7.passCheck();
         app7.setReviewer(defaultManager);
 
-        CheckOutApplication app8 = new CheckOutApplication("APP-008", s8, bed8, new ArrayList<>(fiveCheckPhotos));
-        app8.returnAppli(Arrays.asList(ReturnReason.TRASH_NOT_REMOVED, ReturnReason.FLOOR_NOT_CLEANED));
+        // (3) 已退回 (RETURNED) — 顯示 trash 照片，符合退件原因
+        CheckOutApplication app8 = new CheckOutApplication("APP-008", s8, bed8, new ArrayList<>(dirtyOrUnclearPhotos));
+        app8.returnAppli(Arrays.asList(ReturnReason.TRASH_NOT_REMOVED, ReturnReason.FLOOR_NOT_CLEANED, ReturnReason.MATTRESS_DIRTY, ReturnReason.UNCLEAR_PHOTO));
         app8.setReviewer(defaultManager);
 
         save(app1);
