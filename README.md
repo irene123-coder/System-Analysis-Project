@@ -261,9 +261,12 @@ System-Analysis-Project/
 ### 必要環境
 
 - JDK 17 或更新版本
+- Visual Studio Code 
 - 網路連線（下載 Maven 套件與載入 Tailwind CSS CDN）
 
 ### 啟動
+
+下載並解壓縮「2026期末專題第11組.zip」，於VS Code 開啟 「2026期末專題第11組」資料夾，並打開軟體內建的終端機（Terminal）根據情況輸入以下指令
 
 macOS / Linux：
 
